@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 
-// Ide írhatod a kívánt jelszót (vagy később átírhatod, ami neked tetszik)
-const JELSZO = "csalad30";
+const JELSZO = "Összes_Törlés";
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function ClearOldChatButton({
   supabase,
@@ -12,147 +12,158 @@ export function ClearOldChatButton({
   supabase: any;
   onCleared?: () => void;
 }) {
-  const [ablakNyitva, setAblakNyitva] = useState(false);
-  const [beirtJelszo, setBeirtJelszo] = useState("");
-  const [jelszoJo, setJelszoJo] = useState(false);
-  const [hiba, setHiba] = useState("");
-  const [torlesFolyamatban, setTorlesFolyamatban] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
-  const nyisdMeg = () => {
-    setBeirtJelszo("");
-    setJelszoJo(false);
-    setHiba("");
-    setAblakNyitva(true);
+  const handleOpen = () => {
+    setPassword("");
+    setVerified(false);
+    setErrorMsg("");
+    setOpen(true);
   };
 
-  const zardBe = () => {
-    if (torlesFolyamatban) return;
-    setAblakNyitva(false);
-    setBeirtJelszo("");
-    setJelszoJo(false);
-    setHiba("");
+  const handleClose = () => {
+    if (deleting) return;
+    setOpen(false);
+    setPassword("");
+    setVerified(false);
+    setErrorMsg("");
   };
 
-  // 1. lépés a pop-upon belül: ellenőrzi a beírt jelszót
-  const ellenorizdAJelszot = () => {
-    setHiba("");
-    if (beirtJelszo !== JELSZO) {
-      setJelszoJo(false);
-      setHiba("Nem jó a jelszó!");
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    if (password !== JELSZO) {
+      setVerified(false);
+      setErrorMsg("Hibás jelszó.");
       return;
     }
-    setJelszoJo(true);
+    setVerified(true);
   };
 
-  // 2. lépés a pop-upon belül: törli a 30 napnál régebbi üzeneteket a chat_messages táblából
-  const toroldARegiUzeneteket = async () => {
-    if (!jelszoJo || torlesFolyamatban) return;
+  const handleDeleteOld = async () => {
+    if (!verified || deleting) return;
+    setDeleting(true);
+    setErrorMsg("");
 
-    setTorlesFolyamatban(true);
-    setHiba("");
     try {
-      const harmincNapja = new Date(
-        Date.now() - 30 * 24 * 60 * 60 * 1000
-      ).toISOString();
-
+      const cutoffIso = new Date(Date.now() - THIRTY_DAYS_MS).toISOString();
       const { error } = await supabase
         .from("chat_messages")
         .delete()
-        .lt("created_at", harmincNapja);
+        .lt("created_at", cutoffIso);
 
       if (error) throw error;
 
       onCleared?.();
-      zardBe();
-      alert("A 30 napnál régebbi üzenetek törölve lettek!");
+      handleClose();
     } catch (err) {
-      console.error(err);
-      setHiba("Hiba történt a törlés közben.");
+      console.error("Régi chat üzenetek törlése:", err);
+      setErrorMsg("Nem sikerült törölni a régi üzeneteket.");
     } finally {
-      setTorlesFolyamatban(false);
+      setDeleting(false);
     }
   };
 
   return (
     <>
-      {/* Külső gomb: megnyitja a pop-up ablakot */}
-      <button type="button" onClick={nyisdMeg}>
+      <button
+        type="button"
+        onClick={handleOpen}
+        className="px-3 py-1 rounded-full text-xs font-semibold border border-white/20 bg-white/10 hover:bg-white/20 transition"
+      >
         30 napnál régebbi chat törlése
       </button>
 
-      {ablakNyitva && (
+      {open && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.65)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "16px",
-          }}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={handleClose}
         >
           <div
-            style={{
-              backgroundColor: "#1e1e1e",
-              color: "#fff",
-              padding: "20px",
-              borderRadius: "10px",
-              maxWidth: "360px",
-              width: "100%",
-            }}
+            className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900/95 text-slate-100 p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ marginTop: 0 }}>Régi üzenetek törlése</h3>
-            <p style={{ fontSize: "14px" }}>
-              Írd be a jelszót, nyomd meg az 1. gombot az ellenőrzéshez, és csak
-              utána a 2. gombot a törléshez!
-            </p>
-
-            <input
-              type="password"
-              value={beirtJelszo}
-              onChange={(e) => {
-                setBeirtJelszo(e.target.value);
-                setJelszoJo(false);
-                setHiba("");
-              }}
-              placeholder="Jelszó..."
-              style={{
-                width: "100%",
-                padding: "8px",
-                marginBottom: "10px",
-                boxSizing: "border-box",
-              }}
-            />
-
-            {hiba && (
-              <p style={{ color: "#ff6b6b", fontSize: "13px", marginTop: 0 }}>
-                {hiba}
-              </p>
-            )}
-
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              <button type="button" onClick={zardBe} disabled={torlesFolyamatban}>
-                Mégse
-              </button>
-
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold">Régi üzenetek törlése</h3>
+                <p className="text-xs text-slate-300/80 mt-0.5">
+                  A 30 napnál régebbi üzenetek véglegesen törlődnek.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={ellenorizdAJelszot}
-                disabled={torlesFolyamatban || jelszoJo}
+                onClick={handleClose}
+                disabled={deleting}
+                className="w-8 h-8 rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-xs font-bold flex items-center justify-center transition disabled:opacity-40"
+                aria-label="Bezárás"
               >
-                {jelszoJo ? "Jelszó jó" : "1. Jelszó ellenőrzése"}
-              </button>
-
-              <button
-                type="button"
-                onClick={toroldARegiUzeneteket}
-                disabled={!jelszoJo || torlesFolyamatban}
-              >
-                {torlesFolyamatban ? "Törlés..." : "2. Törlés most"}
+                ✕
               </button>
             </div>
+
+            <form onSubmit={handleVerify} className="space-y-3">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Jelszó
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setVerified(false);
+                    setErrorMsg("");
+                  }}
+                  placeholder="Add meg a jelszót..."
+                  autoFocus
+                  className="w-full rounded-full border border-white/15 bg-slate-950/70 px-4 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
+                />
+              </div>
+
+              {errorMsg && (
+                <p className="text-xs font-semibold text-rose-300 px-1">
+                  {errorMsg}
+                </p>
+              )}
+
+              {verified && (
+                <p className="text-xs font-semibold text-emerald-300 px-1">
+                  Jelszó megerősítve — most már törölhetsz.
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  disabled={deleting}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/15 bg-white/5 hover:bg-white/15 transition disabled:opacity-40"
+                >
+                  Mégse
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={deleting || verified || !password}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-white/15 bg-white/10 hover:bg-white/20 transition disabled:opacity-40"
+                >
+                  {verified ? "Ellenőrizve" : "Ellenőrzés"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDeleteOld}
+                  disabled={!verified || deleting}
+                  className="px-4 py-1.5 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition disabled:opacity-40"
+                >
+                  {deleting ? "Törlés..." : "Törlés"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
