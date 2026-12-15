@@ -2094,6 +2094,20 @@ const handleDeleteTodo = async (todo: TodoItem) => {
                 >
                   Befejezett ({completedTodos.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTodoFilterMenu((prev) => !prev)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition border inline-flex items-center gap-1.5 ${
+                    showTodoFilterMenu || todoFilter !== "all" || todoUrgencyFilter !== "all"
+                      ? acc.solid
+                      : neutralPill
+                  }`}
+                >
+                  <span>Szűrés</span>
+                  {(todoFilter !== "all" || todoUrgencyFilter !== "all") && (
+                    <span className="text-[10px] opacity-90">• Aktív</span>
+                  )}
+                </button>
               </div>
 
               {todoSection === "completed" && (
@@ -2103,35 +2117,7 @@ const handleDeleteTodo = async (todo: TodoItem) => {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-2 px-1">
-              <button
-                type="button"
-                onClick={() => setShowTodoFilterMenu((prev) => !prev)}
-                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition border ${
-                  showTodoFilterMenu || todoFilter !== "all" || todoUrgencyFilter !== "all"
-                    ? acc.solid
-                    : neutralPill
-                }`}
-              >
-                <span>Szűrés</span>
-                {(todoFilter !== "all" || todoUrgencyFilter !== "all") && (
-                  <span className="text-[10px] opacity-90">• Aktív</span>
-                )}
-              </button>
 
-              {(todoFilter !== "all" || todoUrgencyFilter !== "all") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTodoFilter("all");
-                    setTodoUrgencyFilter("all");
-                  }}
-                  className={`text-xs font-semibold px-3 py-1 rounded-full border transition ${neutralPill}`}
-                >
-                  Szűrők törlése
-                </button>
-              )}
-            </div>
 
             {showTodoFilterMenu && (
               <div className={`rounded-3xl border p-3.5 space-y-3 ${glassCard}`}>
