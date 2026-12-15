@@ -643,6 +643,7 @@ export default function Home() {
   const [todoFilter, setTodoFilter] = useState<"all" | AssigneeOption>("all");
   const [todoUrgencyFilter, setTodoUrgencyFilter] = useState<"all" | number>("all");
   const [todoSection, setTodoSection] = useState<"active" | "completed">("active");
+  const [showTodoFilterMenu, setShowTodoFilterMenu] = useState(false);
 
   useEffect(() => {
     const nowMs = Date.now();
@@ -2102,52 +2103,84 @@ const handleDeleteTodo = async (todo: TodoItem) => {
               )}
             </div>
 
-            <div className="space-y-2 px-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`text-xs font-medium mr-1 ${mutedText}`}>Szűrés:</span>
-                <button
-                  type="button"
-                  onClick={() => setTodoFilter("all")}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoFilter === "all" ? acc.solid : neutralPill}`}
-                >
-                  Összes ({sectionTodos.length})
-                </button>
-                {CIMZETTEK.map((person) => {
-                  const count = sectionTodos.filter((t) => t.assignee === person).length;
-                  return (
-                    <button
-                      key={person}
-                      type="button"
-                      onClick={() => setTodoFilter(person)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoFilter === person ? acc.solid : neutralPill}`}
-                    >
-                      {person} ({count})
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex items-center justify-between gap-2 px-1">
+              <button
+                type="button"
+                onClick={() => setShowTodoFilterMenu((prev) => !prev)}
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition border ${
+                  showTodoFilterMenu || todoFilter !== "all" || todoUrgencyFilter !== "all"
+                    ? acc.solid
+                    : neutralPill
+                }`}
+              >
+                <span>Szűrés</span>
+                {(todoFilter !== "all" || todoUrgencyFilter !== "all") && (
+                  <span className="text-[10px] opacity-90">• Aktív</span>
+                )}
+              </button>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`text-xs font-medium mr-1 ${mutedText}`}>Sürgősség:</span>
+              {(todoFilter !== "all" || todoUrgencyFilter !== "all") && (
                 <button
                   type="button"
-                  onClick={() => setTodoUrgencyFilter("all")}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoUrgencyFilter === "all" ? acc.solid : neutralPill}`}
+                  onClick={() => {
+                    setTodoFilter("all");
+                    setTodoUrgencyFilter("all");
+                  }}
+                  className={`text-xs font-semibold px-3 py-1 rounded-full border transition ${neutralPill}`}
                 >
-                  Mind
+                  Szűrők törlése
                 </button>
-                {[1, 2, 3, 4, 5].map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setTodoUrgencyFilter(lvl)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold transition border ${todoUrgencyFilter === lvl ? acc.solid : neutralPill}`}
-                  >
-                    {lvl} • {SURGOSSÉGI_SZINTEK[lvl]}
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
+
+            {showTodoFilterMenu && (
+              <div className={`rounded-3xl border p-3.5 space-y-3 ${glassCard}`}>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`text-xs font-medium mr-1 ${mutedText}`}>Szűrés:</span>
+                  <button
+                    type="button"
+                    onClick={() => setTodoFilter("all")}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoFilter === "all" ? acc.solid : neutralPill}`}
+                  >
+                    Összes ({sectionTodos.length})
+                  </button>
+                  {CIMZETTEK.map((person) => {
+                    const count = sectionTodos.filter((t) => t.assignee === person).length;
+                    return (
+                      <button
+                        key={person}
+                        type="button"
+                        onClick={() => setTodoFilter(person)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoFilter === person ? acc.solid : neutralPill}`}
+                      >
+                        {person} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`text-xs font-medium mr-1 ${mutedText}`}>Sürgősség:</span>
+                  <button
+                    type="button"
+                    onClick={() => setTodoUrgencyFilter("all")}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition border ${todoUrgencyFilter === "all" ? acc.solid : neutralPill}`}
+                  >
+                    Mind
+                  </button>
+                  {[1, 2, 3, 4, 5].map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setTodoUrgencyFilter(lvl)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold transition border ${todoUrgencyFilter === lvl ? acc.solid : neutralPill}`}
+                    >
+                      {lvl} • {SURGOSSÉGI_SZINTEK[lvl]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}    
 
             {filteredTodos.length === 0 ? (
               <div className={`rounded-3xl border p-10 text-center text-sm ${glassCard} ${subtleText}`}>
